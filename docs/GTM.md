@@ -1,6 +1,6 @@
-# Google Tag Manager and Google Ads conversions
+# Google Tag Manager, Analytics and Google Ads conversions
 
-The site installs the GTM container `GTM-PTMSDF9S` once on each generated HTML page. It also loads the Google Ads Google tag for destination `AW-18553147578`. The GTM container is installed with its own GTM snippet; do not pass the `GTM-...` container ID to `gtag('config', ...)`.
+The site installs the GTM container `GTM-PTMSDF9S` once on each generated HTML page. It also loads the Google Analytics 4 measurement ID `G-MJYG5ZMMEF` and the Google Ads destination `AW-18553147578` through their respective Google tag snippets. The GTM container is installed with its own GTM snippet; do not pass the `GTM-...` container ID to `gtag('config', ...)`.
 
 The site pushes these custom events to `dataLayer`:
 
