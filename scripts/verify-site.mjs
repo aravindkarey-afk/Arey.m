@@ -65,6 +65,14 @@ for (const file of htmlFiles) {
     (googleAdsTag.match(/AW-18553147578/g) || []).length === 2 &&
     /gtag\('config', 'AW-18553147578'\);/.test(googleAdsTag) &&
     !/gtag\('config', 'GTM-PTMSDF9S'\)/.test(googleAdsTag));
+  const googleAnalyticsTags = text.match(/<!-- Google Analytics 4 \(gtag\.js\) -->[\s\S]*?<!-- End Google Analytics 4 \(gtag\.js\) -->/g) || [];
+  const googleAnalyticsTag = googleAnalyticsTags[0] || '';
+  ok(`Google Analytics 4 tag placement and uniqueness ${file}`,
+    googleAnalyticsTags.length === 1 &&
+    /<script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-MJYG5ZMMEF"><\/script>/.test(googleAnalyticsTag) &&
+    (googleAnalyticsTag.match(/G-MJYG5ZMMEF/g) || []).length === 2 &&
+    /gtag\('config', 'G-MJYG5ZMMEF'\);/.test(googleAnalyticsTag) &&
+    !/gtag\('config', 'GTM-PTMSDF9S'\)/.test(googleAnalyticsTag));
 
 }
 ok('Brand spelling is "Aravind" everywhere', wrongBrand.length === 0, wrongBrand.slice(0, 5).join(', '));

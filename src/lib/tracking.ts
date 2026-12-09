@@ -18,7 +18,7 @@ export function trackEvent(event: ContactEvent) {
 export function gtag_report_conversion(url: string | undefined) {
   const callback = () => {
     if (typeof url !== 'undefined') {
-      window.location = url;
+      window.location.assign(url);
     }
   };
 
@@ -34,7 +34,7 @@ export function gtag_report_conversion(url: string | undefined) {
 
 export function trackGoogleAdsLeadConversion() {
   // Legacy wrapper for existing calls
-  gtag('event', 'conversion', {
+  window.gtag?.('event', 'conversion', {
     send_to: 'AW-18553147578/LbubCKSNp70dELqh6o5F',
     value: 1.0,
     currency: 'INR',
@@ -54,7 +54,7 @@ export function trackContactClicks() {
       trackEvent('phone_call_click');
       // Call gtag_report_conversion for Click to call (4) conversion page
       gtag_report_conversion(href);
-    } else if (/^https?:\\/\\/(?:www\\.)?(?:wa\\.me|api\\.whatsapp\\.com|web\\.whatsapp\\.com)(?:[/:?#]|$)/i.test(href)) {
+    } else if (/^https?:\/\/(?:www\.)?(?:wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)(?:[/:?#]|$)/i.test(href)) {
       trackEvent('whatsapp_click');
     }
   });
