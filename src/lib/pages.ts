@@ -1,8 +1,12 @@
 import type { FAQ } from './service-content';
+import { appendOnce, AP_DESCRIPTION_ADDITION, AP_PIGEON_SAFETY_DESCRIPTION_ADDITION, AP_PIGEON_SAFETY_TITLE_ADDITION, AP_SERVICE_DESCRIPTION_ADDITION, AP_SERVICE_TITLE_ADDITION, AP_TITLE_ADDITION, HOME_DESCRIPTION_ADDITION, HOME_TITLE_ADDITION } from './seo';
+
+const EXISTING_HOME_TITLE = 'Aravind Invisible Grills | Hyderabad Safety Solutions';
+const EXISTING_HOME_DESCRIPTION = 'Invisible grills, safety nets, sports nets, bird control and cloth hangers in Hyderabad. Explore Aravind Invisible Grills and book a free site measurement.';
 
 export const HOME_SEO = {
-  title: 'Aravind Invisible Grills | Hyderabad Safety Solutions',
-  description: 'Invisible grills, safety nets, sports nets, bird control and cloth hangers in Hyderabad. Explore Aravind Invisible Grills and book a free site measurement.',
+  title: appendOnce(appendOnce(appendOnce(appendOnce(EXISTING_HOME_TITLE, HOME_TITLE_ADDITION, ' | '), AP_TITLE_ADDITION, ' | '), AP_SERVICE_TITLE_ADDITION, ' | '), AP_PIGEON_SAFETY_TITLE_ADDITION, ' | '),
+  description: appendOnce(appendOnce(appendOnce(appendOnce(EXISTING_HOME_DESCRIPTION, HOME_DESCRIPTION_ADDITION, ' '), AP_DESCRIPTION_ADDITION, ' '), AP_SERVICE_DESCRIPTION_ADDITION, ' '), AP_PIGEON_SAFETY_DESCRIPTION_ADDITION, ' '),
 };
 export const CONTACT_FAQS: FAQ[] = [
   { q: 'Is the site visit and measurement free?', a: 'Yes. We offer free measurement in our listed Hyderabad service areas. Share your location and requirements so we can confirm availability before visiting.' },

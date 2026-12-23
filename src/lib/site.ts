@@ -1,4 +1,5 @@
-import { CONTACT, SERVICE_AREAS } from "./data";
+import { CONTACT } from "./data";
+import { EXPANDED_SERVICE_AREA_NAMES } from "./seo";
 
 /**
  * Single source of truth for brand identity used by structured data, the
@@ -13,20 +14,20 @@ export const SITE = {
   shortName: "Aravind",
   slogan: "Safer Homes, Brighter Views",
   description:
-    "Invisible grills, safety nets and bird control solutions in Hyderabad and Telangana. Free doorstep measurement and professional installation.",
+    "Invisible grills, safety nets and bird control solutions in Hyderabad and Telangana. Free doorstep measurement and professional installation. Invisible grills and safety nets across Andhra Pradesh. Balcony safety nets, pigeon nets and SS304 invisible grills in Andhra Pradesh.",
   defaultOrigin: "https://aravindinvisiblegrills.in",
   logo: "/android-chrome-512x512.png",
   ogImage: "/og-image.png",
   phone: CONTACT.phone,
-  telephone: "+91-7995150298",
+  telephone: CONTACT.phone,
   email: CONTACT.email,
   whatsapp: "917995150298",
   openingHours: "Mo-Su 08:00-21:00",
-  priceRange: "₹₹",
+  priceRange: "₹95 - ₹185 per sq.ft",
   locality: "Hyderabad",
   region: "Telangana",
   country: "IN",
-  areaServed: SERVICE_AREAS,
+  areaServed: EXPANDED_SERVICE_AREA_NAMES,
 } as const;
 
 /** Resolve the public origin at build time (Node only). */
