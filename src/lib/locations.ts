@@ -1,5 +1,6 @@
 import { IMG } from '../assets/refimg';
 import type { FAQ } from './service-content';
+import { withAreaImageAlt } from './seo';
 
 type PlaceSource = {
   name: string; region: string; path: string; metaTitle: string; metaDescription: string;
@@ -347,6 +348,7 @@ const combinationService: Record<string, string> = {
 export type Place = PlaceSource & { area: string; primaryService: string; combination: boolean };
 export const PLACES: Place[] = Object.values(PLACE_SOURCES).map((place) => ({
   ...place, area: place.name, primaryService: combinationService[place.path] ?? 'invisible-grills', combination: !place.featured,
+  imageAlt: place.featured ? withAreaImageAlt(place.name, place.imageAlt) : place.imageAlt,
 }));
 export const FEATURED_PLACES = PLACES.filter((place) => place.featured);
 export const COMBINATION_PLACES = PLACES.filter((place) => place.combination);

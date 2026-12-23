@@ -18,6 +18,7 @@ try {
   const { FAQS } = await vite.ssrLoadModule('/src/lib/data.ts');
   const { HOME_SEO, PAGE_META, CONTACT_FAQS } = await vite.ssrLoadModule('/src/lib/pages.ts');
   const { SITE, resolveOrigin } = await vite.ssrLoadModule('/src/lib/site.ts');
+  const { ANDHRA_PRADESH_LOCATIONS, ANDHRA_PRADESH_POSTAL_RANGES, AP_DESCRIPTION_ADDITION, AP_PIGEON_SAFETY_DESCRIPTION_ADDITION, AP_PIGEON_SAFETY_TITLE_ADDITION, AP_SERVICE_DESCRIPTION_ADDITION, AP_SERVICE_TITLE_ADDITION, AP_TITLE_ADDITION, AREA_TITLE_SUFFIX, EXPANDED_SERVICE_AREA_NAMES, HOME_DESCRIPTION_ADDITION, HOME_TITLE_ADDITION, SEO_KEYWORDS, TELANGANA_LOCATIONS, keywordsForLocation, withAreaTitleSuffix } = await vite.ssrLoadModule('/src/lib/seo.ts');
   const { IMAGE_META, optimizedSrc } = await vite.ssrLoadModule('/src/generated/images.ts');
 
   const origin = resolveOrigin(process.env.SITE_URL);
@@ -41,7 +42,7 @@ try {
     }),
     ...PLACES.map((place) => {
       const service = SERVICES.find((item) => item.slug === place.primaryService);
-      return { path: place.path, title: place.metaTitle, description: clip(place.metaDescription), kind: 'location', area: place.area, image: place.image, faqs: place.faqs, serviceName: place.combination ? `${service.short} in ${place.area}` : place.h1, serviceType: place.combination ? service.category : 'Safety and installation services', crumbs: [['Home', '/'], ['Locations', '/locations/'], [place.area, place.path]], preloadSizes: '(max-width: 1023px) calc(100vw - 40px), 600px' };
+      return { path: place.path, title: withAreaTitleSuffix(place.metaTitle), description: clip(place.metaDescription), kind: 'location', area: place.area, image: place.image, faqs: place.faqs, serviceName: place.combination ? `${service.short} in ${place.area}` : place.h1, serviceType: place.combination ? service.category : 'Safety and installation services', crumbs: [['Home', '/'], ['Locations', '/locations/'], [place.area, place.path]], preloadSizes: '(max-width: 1023px) calc(100vw - 40px), 600px' };
     }),
     ...GUIDES.map((guide) => ({ path: guide.path, title: guide.metaTitle, description: clip(guide.metaDescription), kind: 'guide', area: 'Hyderabad', image: guide.image, faqs: guide.faqs, crumbs: [['Home', '/'], ['Services & Guides', '/services/'], [guide.h1, guide.path]], preloadSizes: '(max-width: 1023px) calc(100vw - 40px), 600px' })),
   ];
@@ -62,7 +63,18 @@ try {
   const businessId = `${origin}/#business`;
   const websiteId = `${origin}/#website`;
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const placeSchema = (name) => ({ '@type': name === 'Hyderabad' || name === 'Secunderabad' ? 'City' : 'Place', name: name === 'Hyderabad' ? 'Hyderabad, Telangana' : `${name}, Hyderabad, Telangana` });
+  const andhraAddress = (name) => {
+    const postalCode = ANDHRA_PRADESH_POSTAL_RANGES[name];
+    if (!postalCode) errors.push(`Missing Andhra Pradesh postal range: ${name}`);
+    return { '@type': 'PostalAddress', addressRegion: 'Andhra Pradesh', addressCountry: 'IN', postalCode };
+  };
+  const placeSchema = (name) => {
+    if (name === 'Andhra Pradesh') return { '@type': 'AdministrativeArea', name, address: andhraAddress(name) };
+    if (name === 'Telangana') return { '@type': 'AdministrativeArea', name };
+    if (ANDHRA_PRADESH_LOCATIONS.some((location) => location === name)) return { '@type': 'Place', name: `${name}, Andhra Pradesh`, address: andhraAddress(name) };
+    if (TELANGANA_LOCATIONS.some((location) => location === name)) return { '@type': 'Place', name: `${name}, Telangana` };
+    return { '@type': name === 'Hyderabad' || name === 'Secunderabad' ? 'City' : 'Place', name: name === 'Hyderabad' ? 'Hyderabad, Telangana' : `${name}, Hyderabad, Telangana` };
+  };
   const business = {
     '@type': ['Organization', 'LocalBusiness'], '@id': businessId, name: SITE.name, url: `${origin}/`, description: SITE.description, slogan: SITE.slogan,
     logo: { '@type': 'ImageObject', url: `${origin}${SITE.logo}`, width: 512, height: 512 }, image: `${origin}${SITE.ogImage}`,
@@ -71,7 +83,7 @@ try {
     openingHoursSpecification: { '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: '08:00', closes: '21:00' },
     areaServed: SITE.areaServed.map(placeSchema),
     contactPoint: { '@type': 'ContactPoint', telephone: SITE.telephone, contactType: 'customer service', areaServed: 'Hyderabad, Telangana, IN', availableLanguage: ['English', 'Telugu', 'Hindi'] },
-    knowsAbout: FEATURED_SERVICES.map((service) => service.short),
+    knowsAbout: [...new Set([...FEATURED_SERVICES.map((service) => service.short), ...SEO_KEYWORDS])],
   };
   const website = { '@type': 'WebSite', '@id': websiteId, url: `${origin}/`, name: SITE.name, description: SITE.description, inLanguage: 'en-IN', publisher: { '@id': businessId } };
 
@@ -84,7 +96,15 @@ try {
       { '@type': webpageType, '@id': `${url}#webpage`, url, name: page.title, description: page.description, isPartOf: { '@id': websiteId }, about: { '@id': page.serviceName ? serviceId : businessId }, breadcrumb: { '@id': `${url}#breadcrumb` }, inLanguage: 'en-IN', ...(page.image ? { primaryImageOfPage: { '@type': 'ImageObject', url: `${origin}${page.image}` } } : {}) },
       { '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb`, itemListElement: page.crumbs.map(([name, crumbPath], index) => ({ '@type': 'ListItem', position: index + 1, name, item: `${origin}${crumbPath}` })) },
     ];
-    if (page.serviceName) graph.push({ '@type': 'Service', '@id': serviceId, name: page.serviceName, serviceType: page.serviceType || page.serviceName, description: page.description, provider: { '@id': businessId }, areaServed: placeSchema(page.area || 'Hyderabad'), url });
+    const serviceKeywords = page.kind === 'location' || /invisible grill/i.test(page.serviceName || '') ? SEO_KEYWORDS : undefined;
+    if (page.serviceName) graph.push({ '@type': 'Service', '@id': serviceId, name: page.serviceName, serviceType: page.serviceType || page.serviceName, description: page.description, provider: { '@id': businessId }, areaServed: placeSchema(page.area || 'Hyderabad'), url, ...(serviceKeywords ? { keywords: serviceKeywords } : {}) });
+    if (page.kind === 'home') graph.push({
+      '@type': 'Service', '@id': `${origin}/#invisible-grills-service`,
+      name: 'Invisible Grills in Hyderabad & Telangana – Aravind Invisible Grills',
+      serviceType: 'Invisible Grills', description: HOME_DESCRIPTION_ADDITION,
+      provider: { '@id': businessId }, areaServed: SITE.areaServed.map(placeSchema),
+      url: `${origin}/invisible-grills/`, keywords: SEO_KEYWORDS,
+    });
     if (page.faqs?.length) graph.push({ '@type': 'FAQPage', '@id': `${url}#faq`, mainEntity: page.faqs.map((faq) => ({ '@type': 'Question', name: faq.q, acceptedAnswer: { '@type': 'Answer', text: faq.a } })) });
     if (page.path === '/services/') graph.push({ '@type': 'ItemList', '@id': `${url}#services`, name: 'All Aravind safety and installation services', itemListElement: SERVICES.map((service, index) => ({ '@type': 'ListItem', position: index + 1, name: service.short, url: `${origin}${servicePath(service)}` })) });
     if (page.path === '/locations/') graph.push({ '@type': 'ItemList', '@id': `${url}#locations`, name: 'Hyderabad service locations', itemListElement: PLACES.map((place, index) => ({ '@type': 'ListItem', position: index + 1, name: place.area, url: `${origin}${place.path}` })) });
@@ -106,7 +126,10 @@ try {
     const url = `${origin}${page.path}`;
     const meta = IMAGE_META[page.image];
     const preload = indexable && page.preloadSizes && meta ? `<link rel="preload" as="image" type="image/avif" imagesrcset="${meta.widths.map((width) => `${optimizedSrc(page.image, width, 'avif')} ${width}w`).join(', ')}" imagesizes="${escape(page.preloadSizes)}" fetchpriority="high" />` : '';
+    const keywords = page.kind === 'home' ? SEO_KEYWORDS : page.kind === 'location' ? keywordsForLocation(page.area) : [];
+    const keywordMeta = keywords.length ? `<meta name="keywords" content="${escape(keywords.join(', '))}" />` : '';
     const head = [
+      keywordMeta,
       indexable ? `<link rel="canonical" href="${url}" />` : '',
       indexable ? `<meta property="og:url" content="${url}" />` : '',
       gsc && indexable ? `<meta name="google-site-verification" content="${escape(gsc)}" />` : '',
@@ -114,6 +137,7 @@ try {
       indexable ? `<script type="application/ld+json">${JSON.stringify(schemaFor(page)).replaceAll('<', '\\u003c')}</script>` : '',
     ].filter(Boolean).join('\n    ');
     return html
+      .replace(/<meta name="keywords" content="[^"]*"\s*\/?>\s*/, '')
       .replace(/<title>.*?<\/title>/, `<title>${escape(page.title)}</title>`)
       .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${escape(page.description)}" />`)
       .replace(/<meta name="robots" content="[^"]*"\s*\/?>/, `<meta name="robots" content="${indexable ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex, follow'}" />`)
@@ -174,9 +198,41 @@ try {
     if (!html.includes(`<link rel="canonical" href="${origin}${page.path}"`)) errors.push(`Canonical mismatch: ${page.path}`);
     if (!html.includes(`<title>${escape(page.title)}</title>`)) errors.push(`Title mismatch: ${page.path}`);
     if (html.includes('This page isn’t here.')) errors.push(`Indexable route rendered NotFound: ${page.path}`);
+    if (page.kind === 'home') {
+      if (!html.includes(escape(HOME_TITLE_ADDITION))) errors.push(`Home title is missing the requested addition: ${page.path}`);
+      if (!html.includes(escape(HOME_DESCRIPTION_ADDITION))) errors.push(`Home description is missing the requested addition: ${page.path}`);
+      if (!html.includes(escape(AP_TITLE_ADDITION)) || !html.includes(escape(AP_DESCRIPTION_ADDITION))) errors.push(`Home Andhra Pradesh metadata is incomplete: ${page.path}`);
+      if (!html.includes(escape(AP_SERVICE_TITLE_ADDITION)) || !html.includes(escape(AP_SERVICE_DESCRIPTION_ADDITION))) errors.push(`Home Andhra Pradesh service metadata is incomplete: ${page.path}`);
+      if (!html.includes(escape(AP_PIGEON_SAFETY_TITLE_ADDITION)) || !html.includes(escape(AP_PIGEON_SAFETY_DESCRIPTION_ADDITION))) errors.push(`Home Andhra Pradesh Pigeon Safety Nets metadata is incomplete: ${page.path}`);
+      if (!html.includes(`<meta property="og:title" content="${escape(page.title)}" />`) || !html.includes(`<meta property="og:description" content="${escape(page.description)}" />`)) errors.push(`Home Open Graph metadata is incomplete: ${page.path}`);
+    }
+    if (page.kind === 'location' && !html.includes(escape(AREA_TITLE_SUFFIX))) errors.push(`Area title is missing the requested suffix: ${page.path}`);
+    const keywordMatch = html.match(/<meta name="keywords" content="([^"]*)"/);
+    const pageKeywords = keywordMatch?.[1]?.replaceAll('&amp;', '&').split(', ') || [];
+    const expectedKeywords = page.kind === 'home' ? SEO_KEYWORDS : page.kind === 'location' ? keywordsForLocation(page.area) : [];
+    if (expectedKeywords.some((keyword) => !pageKeywords.includes(keyword))) errors.push(`Keyword metadata is incomplete: ${page.path}`);
     const schemaMatch = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
     if (!schemaMatch) errors.push(`Missing JSON-LD: ${page.path}`);
-    else { try { const schema = JSON.parse(schemaMatch[1]); if (!schema['@graph']?.some((node) => node['@type'] === 'BreadcrumbList')) errors.push(`Missing breadcrumb schema: ${page.path}`); } catch { errors.push(`Invalid JSON-LD: ${page.path}`); } }
+    else {
+      try {
+        const schema = JSON.parse(schemaMatch[1]);
+        if (!schema['@graph']?.some((node) => node['@type'] === 'BreadcrumbList')) errors.push(`Missing breadcrumb schema: ${page.path}`);
+        const businessSchema = schema['@graph']?.find((node) => node['@type']?.includes?.('LocalBusiness'));
+        if (businessSchema?.telephone !== '+91 7995150298' || businessSchema?.priceRange !== '₹95 - ₹185 per sq.ft') errors.push(`Business phone or price range is incorrect: ${page.path}`);
+        const servedNames = businessSchema?.areaServed?.map((place) => place.name) || [];
+        if (EXPANDED_SERVICE_AREA_NAMES.some((name) => !servedNames.some((served) => served.includes(name)))) errors.push(`Business areaServed is incomplete: ${page.path}`);
+        const missingPostalCoverage = ['Andhra Pradesh', ...ANDHRA_PRADESH_LOCATIONS].filter((name) => {
+          const place = businessSchema?.areaServed?.find((candidate) => candidate.name.includes(name));
+          return place?.address?.['@type'] !== 'PostalAddress' || place.address.postalCode !== ANDHRA_PRADESH_POSTAL_RANGES[name];
+        });
+        if (missingPostalCoverage.length) errors.push(`Andhra Pradesh postal coverage is incomplete: ${missingPostalCoverage.join(', ')}`);
+        if (page.kind === 'home') {
+          const grillService = schema['@graph']?.find((node) => node['@id'] === `${origin}/#invisible-grills-service`);
+          if (SEO_KEYWORDS.some((keyword) => !grillService?.keywords?.includes(keyword))) errors.push(`Home Service schema keywords are incomplete: ${page.path}`);
+          if (EXPANDED_SERVICE_AREA_NAMES.some((name) => !grillService?.areaServed?.some((place) => place.name.includes(name)))) errors.push(`Home Service areaServed is incomplete: ${page.path}`);
+        }
+      } catch { errors.push(`Invalid JSON-LD: ${page.path}`); }
+    }
     for (const match of html.matchAll(/<img\b[^>]*>/g)) if (!/\balt="[^"]+"/.test(match[0])) errors.push(`Image missing useful alt: ${page.path}`);
     for (const match of html.matchAll(/href="([^"]+)"/g)) {
       const href = match[1];
@@ -206,6 +262,8 @@ try {
   for (const area of ['Nallagandla', 'Vanasthalipuram', 'Gachibowli', 'Kondapur', 'Miyapur', 'Kukatpally', 'Manikonda', 'Madhapur', 'Tellapur', 'Narsingi', 'HITEC City', 'Jubilee Hills', 'Banjara Hills', 'Secunderabad']) {
     if (!PLACES.some((place) => place.area === area && !place.combination)) errors.push(`Missing dedicated area page: ${area}`);
   }
+  const sitemapDates = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((match) => match[1]);
+  if (sitemapDates.length !== pages.length || sitemapDates.some((date) => date !== today)) errors.push(`Sitemap lastmod dates are missing or stale: ${sitemapDates.length}/${pages.length} dated ${today}`);
   if (errors.length) { console.error('SEO audit failed:\n - ' + errors.join('\n - ')); throw new Error('SEO audit failed'); }
 
   const report = { generatedAt: new Date().toISOString(), origin, indexablePages: pages.length, services: SERVICES.length, featuredServices: FEATURED_SERVICES.length, locationPages: PLACES.length, guides: GUIDES.length, permanentRedirects: redirects.length, internalLinksChecked: internalLinks.size, localAssetsChecked: assetLinks.size, uniqueTitles: true, uniqueDescriptions: true, brokenLinks: 0, pages: pages.map(({ path: pagePath, title, kind }) => ({ path: pagePath, title, kind })) };
